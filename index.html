@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>IA DieDeB - Nivel 2</title>
+    <style>
+        body { 
+            background: #111; 
+            color: #00ffcc; 
+            font-family: 'Courier New', Courier, monospace; 
+            text-align: center; 
+            margin-top: 50px; 
+        }
+        .btn-uga { 
+            background: #ff00ff; 
+            color: white; 
+            border: none; 
+            padding: 20px 40px; 
+            border-radius: 30px; 
+            font-size: 20px; 
+            font-weight: bold;
+            cursor: pointer; 
+            box-shadow: 0 0 15px #ff00ff; 
+            transition: 0.3s; 
+        }
+        .btn-uga:hover { 
+            background: #cc00cc; 
+            box-shadow: 0 0 30px #ff00ff; 
+        }
+        #status {
+            color: #ffff00;
+            font-weight: bold;
+        }
+        #respuesta { 
+            margin-top: 30px; 
+            font-size: 18px; 
+            width: 70%; 
+            margin-left: auto; 
+            margin-right: auto; 
+            color: #ffffff; 
+            background: #222;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #00ffcc;
+            display: none; /* Se oculta hasta que haya respuesta */
+        }
+    </style>
+</head>
+<body>
+    <h1>🧠 Oráculo DieDeB v2.0</h1>
+    <button class="btn-uga" onclick="iniciarEscucha()">🎤 PREGUNTAR A LA IA</button>
+    <p id="status">Presiona el botón y di una palabra clave (ejemplo: "Fútbol" o "Dinosaurio")...</p>
+    
+    <div id="respuesta"></div>
+
+    <script>
+        // Módulo 1: La voz de la IA
+        function hablar(texto) {
+            const voz = new SpeechSynthesisUtterance(texto);
+            voz.lang = 'es-MX'; // Acento latino
+            window.speechSynthesis.speak(voz);
+        }
+
+        // Módulo 2: El oído (Reconocimiento de voz)
+        function iniciarEscucha() {
+            const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+            recognition.lang = 'es-MX';
+            
+            document.getElementById('status').innerText = "🎧 Escuchando, Jefe...";
+            document.getElementById('respuesta').style.display = "none";
+
+            recognition.onresult = async (event) => {
+                const pregunta = event.results[0][0].transcript;
+                document.getElementById('status').innerText = "Buscando datos de: " + pregunta;
+                
+                // Limpiamos la palabra (Wikipedia funciona mejor con una sola palabra clave clara)
+                buscarEnMatriz(pregunta);
+            };
+            
+            recognition.start();
+        }
+
+        // Módulo 3: El Cerebro Hacker (Fetch API a Wikipedia)
+        async function buscarEnMatriz(consulta) {
+            try {
+                // Se conecta a la API pública de Wikipedia
+                const url = `https://es.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(consulta)}?redirect=true`;
+                
+                const respuestaWeb = await fetch(url);
+                
+                if (respuestaWeb.status === 200) {
+                    const datos = await respuestaWeb.json();
+                    const resumen = datos.extract; // Saca el resumen limpio
+                    
+                    document.getElementById('respuesta').style.display = "block";
+                    document.getElementById('respuesta').innerText = resumen;
+                    
+                    hablar("Esto es lo que encontré, Jefe: " + resumen);
+                } else {
+                    document.getElementById('respuesta').style.display = "block";
+                    document.getElementById('respuesta').innerText = "Esa palabra no está en mi base de datos de piedra. Prueba diciendo solo el nombre de la cosa, sin hacer una pregunta completa.";
+                    hablar("Error en el sistema cavernícola. Intenta con otra palabra clave.");
+                }
+            } catch (error) {
+                document.getElementById('status').innerText = "Error de conexión en la cueva.";
+                hablar("Fallo en la red, revisa los cables.");
+            }
+        }
+    </script>
+</body>
+</html>
